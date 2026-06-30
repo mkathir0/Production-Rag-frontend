@@ -1,5 +1,6 @@
 "use client"
 
+import DOMPurify from "isomorphic-dompurify"
 import { Message as MessageType } from "@/lib/ai"
 import {
   Message,
@@ -41,7 +42,7 @@ export function MessageAnimated({
           variant={message.role === "user" ? "default" : "muted"}
           className="whitespace-pre-wrap"
         >
-          {message.content}
+          {DOMPurify.sanitize(message.content)}
         </Bubble>
       </MessageContent>
     </Message>
