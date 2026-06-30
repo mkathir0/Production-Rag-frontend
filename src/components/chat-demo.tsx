@@ -103,16 +103,18 @@ export function MessageScrollerDemo() {
             <CardDescription>How can I help you today?</CardDescription>
             <CardAction>
               <Tooltip>
-                <TooltipTrigger>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Reset conversation"
-                    onClick={() => setMessages(initialMessages)}
-                    disabled={isBusy}
-                  >
-                    <RotateCwIcon />
-                  </Button>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Reset conversation"
+                      onClick={() => setMessages(initialMessages)}
+                      disabled={isBusy}
+                    />
+                  }
+                >
+                  <RotateCwIcon />
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>Reset</p>
