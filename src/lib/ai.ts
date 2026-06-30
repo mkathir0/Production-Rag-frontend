@@ -11,6 +11,16 @@ export function getMessageText(message: Message | null): string {
   return message.content;
 }
 
+export async function* simulateStreaming(content: string, chunkDelayMs: number) {
+  const chunks = content.split(/(?<=\s)/);
+  let currentContent = "";
+  for (let i = 0; i < chunks.length; i++) {
+    currentContent += chunks[i];
+    yield currentContent;
+    await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
+  }
+}
+
 export function createChat() {
   const script: { role: "user" | "assistant" | "system"; content: string; sleep: number }[] = [];
   let counter = 0;
@@ -76,19 +86,14 @@ export function useChat({ messages: initialMessages, transport }: { messages?: M
       setMessages((prev) => [...prev, assistantMessage]);
       setStatus("streaming");
 
-      const fullContent = nextStep.content;
-      // split by word boundaries to simulate token streaming
-      const chunks = fullContent.split(/(?<=\s)/);
-      let currentContent = "";
-      
-      for (let i = 0; i < chunks.length; i++) {
-        currentContent += chunks[i];
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          newMessages[newMessages.length - 1] = { ...newMessages[newMessages.length - 1], content: currentContent };
-          return newMessages;
-        });
-        await new Promise(resolve => setTimeout(resolve, transport.chunkDelayMs));
+      for await (const currentContent of simulateStreaming(nextStep.content, transport.chunkDelayMs)) {
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === assistantMessage.id
+              ? { ...msg, content: currentContent }
+              : msg
+          )
+        );
       }
     }
     
