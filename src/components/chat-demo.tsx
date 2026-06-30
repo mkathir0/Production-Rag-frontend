@@ -10,20 +10,12 @@ import {
   PlusIcon,
   RotateCwIcon,
   TelescopeIcon,
+  UserIcon,
 } from "lucide-react"
 
 import { Message, createChat, getMessageText } from "@/lib/ai"
 import { MessageAnimated } from "@/components/message-animated"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +34,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
+  InputGroupTextarea,
 } from "@/components/ui/input-group"
 import {
   MessageScroller,
@@ -96,40 +89,45 @@ export function MessageScrollerDemo() {
 
   return (
     <MessageScrollerProvider>
-      <div className="relative flex flex-col gap-4">
-        <Card className="mx-auto h-[600px] w-full max-w-sm gap-0">
-          <CardHeader className="gap-1 border-b">
-            <CardTitle>New Chat</CardTitle>
-            <CardDescription>How can I help you today?</CardDescription>
-            <CardAction>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label="Reset conversation"
-                      onClick={() => setMessages(initialMessages)}
-                      disabled={isBusy}
-                    />
-                  }
-                >
-                  <RotateCwIcon />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Reset</p>
-                </TooltipContent>
-              </Tooltip>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-hidden p-0">
+      <div className="flex flex-col h-full w-full">
+        {/* Top Bar */}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b px-4 w-full">
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-full bg-muted">
+              <UserIcon className="size-4 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-medium">Profile Info Placeholder</div>
+          </div>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Reset conversation"
+                  onClick={() => setMessages(initialMessages)}
+                  disabled={isBusy}
+                />
+              }
+            >
+              <RotateCwIcon />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Reset</p>
+            </TooltipContent>
+          </Tooltip>
+        </header>
+
+        {/* Chat Content */}
+        <div className="flex-1 overflow-hidden flex flex-col relative w-full items-center">
+          <div className="absolute inset-0 w-full max-w-3xl mx-auto flex flex-col">
             {messages.length === 0 ? (
               <Empty className="h-full">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <MessageCircleDashedIcon />
                   </EmptyMedia>
-                  <EmptyTitle>Morning, shadcn!</EmptyTitle>
+                  <EmptyTitle>Morning!</EmptyTitle>
                   <EmptyDescription>
                     What are we working on today? Press send to start a new
                     conversation
@@ -137,11 +135,11 @@ export function MessageScrollerDemo() {
                 </EmptyHeader>
               </Empty>
             ) : (
-              <MessageScroller>
+              <MessageScroller className="h-full w-full">
                 <MessageScrollerViewport>
                   <MessageScrollerContent
                     aria-busy={isBusy}
-                    className="p-4"
+                    className="p-4 flex flex-col gap-4"
                   >
                     {messages.map((message: Message) => (
                       <MessageAnimated
@@ -155,86 +153,80 @@ export function MessageScrollerDemo() {
                 <MessageScrollerButton />
               </MessageScroller>
             )}
-          </CardContent>
-          <CardFooter className="flex-col gap-2 p-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!nextMessage || isBusy) {
-                  return
-                }
-                void sendMessage(nextMessage)
-              }}
-              className="w-full"
-            >
-              <InputGroup>
-                <div className="h-14 w-full px-3 py-2.5">
-                  <span
-                    className="line-clamp-2 opacity-60 data-[status=ready]:opacity-100"
-                    data-status={status}
-                  >
-                    {nextMessage ? (
-                      getMessageText(nextMessage)
-                    ) : (
-                      <span className="text-muted-foreground text-sm">
-                        No messages queued. Reset the conversation.
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <InputGroupAddon align="block-end" className="pt-1">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger>
-                      <InputGroupButton
-                        aria-label="Add files"
-                        type="button"
-                        size="icon-sm"
-                        variant="outline"
-                      >
-                        <PlusIcon />
-                      </InputGroupButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="start"
-                      side="top"
-                      className="w-44"
+          </div>
+        </div>
+
+        {/* Bottom Input */}
+        <div className="shrink-0 p-4 w-full mx-auto max-w-3xl flex flex-col gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!nextMessage || isBusy) {
+                return
+              }
+              void sendMessage(nextMessage)
+            }}
+            className="w-full"
+          >
+            <InputGroup>
+              <InputGroupTextarea
+                placeholder="Ask anything"
+                className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
+                value={nextMessage ? getMessageText(nextMessage) : ""}
+                readOnly
+              />
+              <InputGroupAddon align="block-end" className="pt-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger>
+                    <InputGroupButton
+                      aria-label="Add files"
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
                     >
-                      <DropdownMenuItem>
-                        <PaperclipIcon />
-                        Add Photos & Files
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem>
-                        <ImageIcon />
-                        Create Image
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <TelescopeIcon />
-                        Deep Research
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <GlobeIcon />
-                        Web Search
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <InputGroupButton
-                    type="submit"
-                    variant="default"
-                    size="icon-sm"
-                    disabled={!nextMessage || isBusy}
-                    className="ml-auto"
+                      <PlusIcon />
+                    </InputGroupButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    side="top"
+                    className="w-44"
                   >
-                    <ArrowUpIcon />
-                    <span className="sr-only">Send</span>
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
-            </form>
-          </CardFooter>
-        </Card>
-        <div className="px-0.5 text-center text-xs text-muted-foreground">
-          Demo is read only. Press send to send messages.
+                    <DropdownMenuItem>
+                      <PaperclipIcon />
+                      Add Photos & Files
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <ImageIcon />
+                      Create Image
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <TelescopeIcon />
+                      Deep Research
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <GlobeIcon />
+                      Web Search
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <InputGroupButton
+                  type="submit"
+                  variant="default"
+                  size="icon-sm"
+                  disabled={!nextMessage || isBusy}
+                  className="ml-auto"
+                >
+                  <ArrowUpIcon />
+                  <span className="sr-only">Send</span>
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </form>
+          <div className="px-0.5 text-center text-xs text-muted-foreground">
+            Demo is read only. Press send to send messages.
+          </div>
         </div>
       </div>
     </MessageScrollerProvider>
