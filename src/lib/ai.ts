@@ -81,13 +81,22 @@ export function useChat({ messages: initialMessages, transport }: { messages?: M
       const chunks = fullContent.split(/(?<=\s)/);
       let currentContent = "";
       
+      let lastUpdateTime = performance.now();
+
       for (let i = 0; i < chunks.length; i++) {
         currentContent += chunks[i];
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          newMessages[newMessages.length - 1] = { ...newMessages[newMessages.length - 1], content: currentContent };
-          return newMessages;
-        });
+
+        const now = performance.now();
+        if (now - lastUpdateTime >= 16 || i === chunks.length - 1) {
+          setMessages((prev) => {
+            const lastIndex = prev.length - 1;
+            return [
+              ...prev.slice(0, lastIndex),
+              { ...prev[lastIndex], content: currentContent }
+            ];
+          });
+          lastUpdateTime = now;
+        }
         await new Promise(resolve => setTimeout(resolve, transport.chunkDelayMs));
       }
     }
