@@ -79,10 +79,11 @@ export function useChat({ messages: initialMessages, transport }: { messages?: M
       const fullContent = nextStep.content;
       // split by word boundaries to simulate token streaming
       const chunks = fullContent.split(/(?<=\s)/);
-      let currentContent = "";
+      let currentIndex = 0;
       
       for (let i = 0; i < chunks.length; i++) {
-        currentContent += chunks[i];
+        currentIndex += chunks[i].length;
+        const currentContent = fullContent.slice(0, currentIndex);
         setMessages((prev) => {
           const newMessages = [...prev];
           newMessages[newMessages.length - 1] = { ...newMessages[newMessages.length - 1], content: currentContent };
