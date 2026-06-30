@@ -80,8 +80,164 @@ const chat = createChat()
 const initialMessages = chat.get({ count: 0 })
 const transport = chat.transport({ chunkDelayMs: 20 })
 
-export function MessageScrollerDemo() {
+function ChatHeader({ isBusy, onReset }: { isBusy: boolean; onReset: () => void }) {
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-between border-b px-4 w-full">
+      <div className="flex items-center gap-2">
+        <div className="flex size-8 items-center justify-center rounded-full bg-muted">
+          <UserIcon className="size-4 text-muted-foreground" />
+        </div>
+        <div className="text-sm font-medium">Profile Info Placeholder</div>
+      </div>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Reset conversation"
+              onClick={onReset}
+              disabled={isBusy}
+            />
+          }
+        >
+          <RotateCwIcon />
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Reset</p>
+        </TooltipContent>
+      </Tooltip>
+    </header>
+  )
+}
+
+function ChatMessages({ messages, isBusy }: { messages: Message[]; isBusy: boolean }) {
+  return (
+    <div className="flex-1 overflow-hidden flex flex-col relative w-full items-center">
+      <div className="absolute inset-0 w-full max-w-3xl mx-auto flex flex-col">
+        {messages.length === 0 ? (
+          <Empty className="h-full">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <MessageCircleDashedIcon />
+              </EmptyMedia>
+              <EmptyTitle>Morning!</EmptyTitle>
+              <EmptyDescription>
+                What are we working on today? Press send to start a new
+                conversation
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <MessageScroller className="h-full w-full">
+            <MessageScrollerViewport>
+              <MessageScrollerContent
+                aria-busy={isBusy}
+                className="p-4 flex flex-col gap-4"
+              >
+                {messages.map((message: Message) => (
+                  <MessageAnimated
+                    key={message.id}
+                    message={message}
+                    scrollAnchor={message.role === "user"}
+                  />
+                ))}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ChatInput({ sendMessage, isBusy }: { sendMessage: (message: Message) => void; isBusy: boolean }) {
   const [inputValue, setInputValue] = useState("")
+
+  return (
+    <div className="shrink-0 p-4 w-full mx-auto max-w-3xl flex flex-col gap-2">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!inputValue.trim() || isBusy) {
+            return
+          }
+          void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
+          setInputValue("")
+        }}
+        className="w-full"
+      >
+        <InputGroup>
+          <InputGroupTextarea
+            placeholder="Ask anything"
+            className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+                if (inputValue.trim() && !isBusy) {
+                  void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
+                  setInputValue("")
+                }
+              }
+            }}
+          />
+          <InputGroupAddon align="block-end" className="pt-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <InputGroupButton
+                  aria-label="Add files"
+                  type="button"
+                  size="icon-sm"
+                  variant="outline"
+                >
+                  <PlusIcon />
+                </InputGroupButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                side="top"
+                className="w-44"
+              >
+                <DropdownMenuItem>
+                  <PaperclipIcon />
+                  Add Photos & Files
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>
+                  <ImageIcon />
+                  Create Image
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <TelescopeIcon />
+                  Deep Research
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <GlobeIcon />
+                  Web Search
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <InputGroupButton
+              type="submit"
+              variant="default"
+              size="icon-sm"
+              disabled={!inputValue.trim() || isBusy}
+              className="ml-auto"
+            >
+              <ArrowUpIcon />
+              <span className="sr-only">Send</span>
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </form>
+    </div>
+  )
+}
+
+export function MessageScrollerDemo() {
   const { messages, sendMessage, status, setMessages } = useChat({
     messages: initialMessages,
     transport,
@@ -91,151 +247,9 @@ export function MessageScrollerDemo() {
   return (
     <MessageScrollerProvider>
       <div className="flex flex-col h-full w-full">
-        {/* Top Bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b px-4 w-full">
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-full bg-muted">
-              <UserIcon className="size-4 text-muted-foreground" />
-            </div>
-            <div className="text-sm font-medium">Profile Info Placeholder</div>
-          </div>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Reset conversation"
-                  onClick={() => setMessages(initialMessages)}
-                  disabled={isBusy}
-                />
-              }
-            >
-              <RotateCwIcon />
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Reset</p>
-            </TooltipContent>
-          </Tooltip>
-        </header>
-
-        {/* Chat Content */}
-        <div className="flex-1 overflow-hidden flex flex-col relative w-full items-center">
-          <div className="absolute inset-0 w-full max-w-3xl mx-auto flex flex-col">
-            {messages.length === 0 ? (
-              <Empty className="h-full">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MessageCircleDashedIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>Morning!</EmptyTitle>
-                  <EmptyDescription>
-                    What are we working on today? Press send to start a new
-                    conversation
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <MessageScroller className="h-full w-full">
-                <MessageScrollerViewport>
-                  <MessageScrollerContent
-                    aria-busy={isBusy}
-                    className="p-4 flex flex-col gap-4"
-                  >
-                    {messages.map((message: Message) => (
-                      <MessageAnimated
-                        key={message.id}
-                        message={message}
-                        scrollAnchor={message.role === "user"}
-                      />
-                    ))}
-                  </MessageScrollerContent>
-                </MessageScrollerViewport>
-                <MessageScrollerButton />
-              </MessageScroller>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Input */}
-        <div className="shrink-0 p-4 w-full mx-auto max-w-3xl flex flex-col gap-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!inputValue.trim() || isBusy) {
-                return
-              }
-              void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
-              setInputValue("")
-            }}
-            className="w-full"
-          >
-            <InputGroup>
-              <InputGroupTextarea
-                placeholder="Ask anything"
-                className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault()
-                    if (inputValue.trim() && !isBusy) {
-                      void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
-                      setInputValue("")
-                    }
-                  }
-                }}
-              />
-              <InputGroupAddon align="block-end" className="pt-1">
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <InputGroupButton
-                      aria-label="Add files"
-                      type="button"
-                      size="icon-sm"
-                      variant="outline"
-                    >
-                      <PlusIcon />
-                    </InputGroupButton>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="start"
-                    side="top"
-                    className="w-44"
-                  >
-                    <DropdownMenuItem>
-                      <PaperclipIcon />
-                      Add Photos & Files
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem>
-                      <ImageIcon />
-                      Create Image
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <TelescopeIcon />
-                      Deep Research
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <GlobeIcon />
-                      Web Search
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <InputGroupButton
-                  type="submit"
-                  variant="default"
-                  size="icon-sm"
-                  disabled={!inputValue.trim() || isBusy}
-                  className="ml-auto"
-                >
-                  <ArrowUpIcon />
-                  <span className="sr-only">Send</span>
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </form>
-        </div>
+        <ChatHeader isBusy={isBusy} onReset={() => setMessages(initialMessages)} />
+        <ChatMessages messages={messages} isBusy={isBusy} />
+        <ChatInput sendMessage={sendMessage} isBusy={isBusy} />
       </div>
     </MessageScrollerProvider>
   )
