@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useChat } from "@/lib/ai"
 import {
   ArrowUpIcon,
@@ -13,7 +14,7 @@ import {
   UserIcon,
 } from "lucide-react"
 
-import { Message, createChat, getMessageText } from "@/lib/ai"
+import { Message, createChat } from "@/lib/ai"
 import { MessageAnimated } from "@/components/message-animated"
 import { Button } from "@/components/ui/button"
 import {
@@ -80,11 +81,11 @@ const initialMessages = chat.get({ count: 0 })
 const transport = chat.transport({ chunkDelayMs: 20 })
 
 export function MessageScrollerDemo() {
+  const [inputValue, setInputValue] = useState("")
   const { messages, sendMessage, status, setMessages } = useChat({
     messages: initialMessages,
     transport,
   })
-  const nextMessage = chat.next({ after: messages })
   const isBusy = status === "submitted" || status === "streaming"
 
   return (
@@ -161,10 +162,11 @@ export function MessageScrollerDemo() {
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (!nextMessage || isBusy) {
+              if (!inputValue.trim() || isBusy) {
                 return
               }
-              void sendMessage(nextMessage)
+              void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
+              setInputValue("")
             }}
             className="w-full"
           >
@@ -172,8 +174,17 @@ export function MessageScrollerDemo() {
               <InputGroupTextarea
                 placeholder="Ask anything"
                 className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
-                value={nextMessage ? getMessageText(nextMessage) : ""}
-                readOnly
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault()
+                    if (inputValue.trim() && !isBusy) {
+                      void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
+                      setInputValue("")
+                    }
+                  }
+                }}
               />
               <InputGroupAddon align="block-end" className="pt-1">
                 <DropdownMenu>
@@ -215,7 +226,7 @@ export function MessageScrollerDemo() {
                   type="submit"
                   variant="default"
                   size="icon-sm"
-                  disabled={!nextMessage || isBusy}
+                  disabled={!inputValue.trim() || isBusy}
                   className="ml-auto"
                 >
                   <ArrowUpIcon />
@@ -224,9 +235,6 @@ export function MessageScrollerDemo() {
               </InputGroupAddon>
             </InputGroup>
           </form>
-          <div className="px-0.5 text-center text-xs text-muted-foreground">
-            Demo is read only. Press send to send messages.
-          </div>
         </div>
       </div>
     </MessageScrollerProvider>
