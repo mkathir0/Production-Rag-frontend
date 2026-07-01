@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { useChat } from "@/lib/ai"
 import {
   ArrowUpIcon,
@@ -12,6 +12,11 @@ import {
   RotateCwIcon,
   TelescopeIcon,
   UserIcon,
+  FileIcon,
+  Loader2Icon,
+  CheckCircle2Icon,
+  XCircleIcon,
+  XIcon,
 } from "lucide-react"
 
 import { Message } from "@/lib/ai"
@@ -54,29 +59,36 @@ function ChatHeader({ isBusy, onReset }: { isBusy: boolean; onReset: () => void 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b px-4 w-full">
       <div className="flex items-center gap-2">
-        <div className="flex size-8 items-center justify-center rounded-full bg-muted">
-          <UserIcon className="size-4 text-muted-foreground" />
-        </div>
-        <div className="text-sm font-medium">Profile Info Placeholder</div>
+        <Tooltip>
+          <TooltipTrigger>
+            <div className="flex size-8 items-center justify-center rounded-full bg-muted">
+              <UserIcon className="size-4 text-muted-foreground" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Profile Info Placeholder</p>
+          </TooltipContent>
+        </Tooltip>
+        
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Reset conversation"
+                onClick={onReset}
+                disabled={isBusy}
+              />
+            }
+          >
+            <RotateCwIcon />
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Reset</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Reset conversation"
-              onClick={onReset}
-              disabled={isBusy}
-            />
-          }
-        >
-          <RotateCwIcon />
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>Reset</p>
-        </TooltipContent>
-      </Tooltip>
     </header>
   )
 }
@@ -124,36 +136,117 @@ function ChatMessages({ messages, isBusy }: { messages: Message[]; isBusy: boole
 
 function ChatInput({ sendMessage, isBusy }: { sendMessage: (message: Message) => void; isBusy: boolean }) {
   const [inputValue, setInputValue] = useState("")
+  const [attachedFile, setAttachedFile] = useState<{name: string, type: string, status: 'uploading' | 'success' | 'error'} | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const fileType = file.name.split('.').pop()?.toUpperCase() || 'DOCUMENT'
+    setAttachedFile({ name: file.name, type: fileType, status: 'uploading' })
+    const formData = new FormData()
+    formData.append("file", file)
+
+    try {
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+      if (response.ok) {
+        setAttachedFile({ name: file.name, type: fileType, status: 'success' })
+      } else {
+        setAttachedFile({ name: file.name, type: fileType, status: 'error' })
+      }
+    } catch (error) {
+      console.error(error)
+      setAttachedFile({ name: file.name, type: fileType, status: 'error' })
+    } finally {
+      // Reset input so the same file can be uploaded again if needed
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
+    }
+  }
+
+  const handleSend = () => {
+    if (!inputValue.trim() || isBusy || attachedFile?.status === 'uploading') {
+      return
+    }
+    
+    // Inject the attached file into the prompt text so it feels like it's sent along with the message
+    let finalContent = inputValue.trim()
+    if (attachedFile?.status === 'success') {
+      finalContent = `:::attachment ${attachedFile.name} :::\n\n${finalContent}`
+    }
+
+    void sendMessage({ id: Date.now().toString(), role: "user", content: finalContent })
+    
+    // Clear state
+    setInputValue("")
+    if (attachedFile?.status !== 'error') {
+      setAttachedFile(null)
+    }
+  }
 
   return (
     <div className="shrink-0 p-4 w-full mx-auto max-w-3xl flex flex-col gap-2">
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (!inputValue.trim() || isBusy) {
-            return
-          }
-          void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
-          setInputValue("")
+          handleSend()
         }}
         className="w-full"
       >
         <InputGroup>
-          <InputGroupTextarea
-            placeholder="Ask anything"
-            className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault()
-                if (inputValue.trim() && !isBusy) {
-                  void sendMessage({ id: Date.now().toString(), role: "user", content: inputValue.trim() })
-                  setInputValue("")
-                }
-              }
-            }}
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload}
+            className="hidden" 
           />
+          <div className="flex flex-col w-full">
+            {attachedFile && (
+              <div className="flex px-3 pt-3 pb-1">
+                <div className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2 border w-fit">
+                  {attachedFile.status === 'uploading' ? (
+                    <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+                  ) : attachedFile.status === 'success' ? (
+                    <CheckCircle2Icon className="size-4 text-green-500" />
+                  ) : (
+                    <XCircleIcon className="size-4 text-red-500" />
+                  )}
+                  <div className="flex flex-col ml-1">
+                    <span className="text-sm font-medium truncate max-w-[200px]">{attachedFile.name}</span>
+                    <span className="text-[10px] font-semibold text-muted-foreground">{attachedFile.type}</span>
+                  </div>
+                  
+                  {attachedFile.status !== 'uploading' && (
+                    <button 
+                      type="button" 
+                      className="ml-2 hover:bg-muted rounded-full p-0.5 text-muted-foreground self-start mt-0.5"
+                      onClick={() => setAttachedFile(null)}
+                    >
+                      <XIcon className="size-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <InputGroupTextarea
+              placeholder="Ask anything"
+              disabled={isBusy || attachedFile?.status === 'uploading'}
+              className="min-h-14 w-full px-3 py-3 placeholder:text-muted-foreground/50 resize-none"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault()
+                  handleSend()
+                }
+              }}
+            />
+          </div>
           <InputGroupAddon align="block-end" className="pt-1">
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -173,7 +266,7 @@ function ChatInput({ sendMessage, isBusy }: { sendMessage: (message: Message) =>
                 side="top"
                 className="w-44"
               >
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => fileInputRef.current?.click()} disabled={attachedFile?.status === 'uploading'}>
                   <PaperclipIcon />
                   Add Photos & Files
                 </DropdownMenuItem>
@@ -196,7 +289,7 @@ function ChatInput({ sendMessage, isBusy }: { sendMessage: (message: Message) =>
               type="submit"
               variant="default"
               size="icon-sm"
-              disabled={!inputValue.trim() || isBusy}
+              disabled={!inputValue.trim() || isBusy || attachedFile?.status === 'uploading'}
               className="ml-auto"
             >
               <ArrowUpIcon />
@@ -209,8 +302,17 @@ function ChatInput({ sendMessage, isBusy }: { sendMessage: (message: Message) =>
   )
 }
 
-export function MessageScrollerDemo() {
-  const { messages, sendMessage, status, setMessages } = useChat()
+export function MessageScrollerDemo({
+  messages,
+  sendMessage,
+  status,
+  setMessages
+}: {
+  messages: Message[];
+  sendMessage: (msg: Message) => void;
+  status: string;
+  setMessages: (msgs: Message[]) => void;
+}) {
   const isBusy = status === "submitted" || status === "streaming"
 
   return (
