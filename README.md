@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
+  <h1>Production RAG Frontend</h1>
+  <p>A modern, high-performance web interface for the RAG platform, inspired by ChatGPT.</p>
 
-## Getting Started
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" /></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" /></a>
+  <a href="https://ui.shadcn.com/"><img src="https://img.shields.io/badge/shadcn/ui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" alt="shadcn/ui" /></a>
+</div>
 
-First, run the development server:
+<br />
+
+## Overview
+
+This repository contains the client-side application for the Production RAG system. Built with Next.js and React, it delivers a seamless, highly responsive conversational interface. The frontend is designed to handle real-time streaming, universal file uploads, and persistent local state management without requiring complex backend database synchronizations for chat history.
+
+---
+
+## Features
+
+- **Real-Time Token Streaming:** Processes Server-Sent Events (SSE) to render AI responses character-by-character, ensuring immediate visual feedback.
+- **Persistent Conversation History:** Utilizes browser `localStorage` to manage chat sessions. Users can switch between historical chats instantly with zero latency and no backend database overhead.
+- **Intelligent Auto-Titling:** Automatically derives conversational context from the user's initial prompt to generate clean, readable sidebar titles.
+- **Universal Document Upload:** Features an interactive attachment UI (supporting PDF, CSV, DOCX, TXT, MD) complete with loading states and contextual message injection.
+- **Rich Text Formatting:** Renders complex AI responses using `react-markdown` and `remark-gfm`, supporting code blocks, tables, lists, and inline formatting.
+- **Responsive Design:** Engineered with Tailwind CSS and `shadcn/ui` components for a polished, minimalist aesthetic that works across devices.
+
+---
+
+## Technical Stack
+
+- **Framework:** [Next.js](https://nextjs.org/) (App Router)
+- **Language:** TypeScript
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+- **Components:** [shadcn/ui](https://ui.shadcn.com/), [Radix UI](https://www.radix-ui.com/)
+- **Icons:** [Lucide React](https://lucide.dev/)
+- **Markdown Processing:** `react-markdown`, `remark-gfm`
+
+---
+
+## System Architecture
+
+The frontend is strictly decoupled from the backend logic. It operates statelessly with respect to the LLM backend.
+
+1. **State Management (`use-conversations.ts`):** 
+   All chat histories, session IDs, and active views are managed in standard React hooks synchronized with `localStorage`.
+2. **API Layer (`ai.ts`):** 
+   The application intercepts user input and relays the *entire active conversation array* to the backend via a `POST /api/chat` request, allowing the Python backend to remain completely stateless.
+3. **Proxy Routes:** 
+   Next.js API routes (`/src/app/api/...`) act as a secure proxy layer to forward requests to the FastAPI backend, bypassing complex CORS issues and hiding internal ports.
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+
+- Node.js (v18 or higher)
+- npm or yarn
+
+### 1. Environment Configuration
+
+Clone the repository and configure the environment variables:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ensure your `.env.local` points to the correct backend API URL (default is `http://127.0.0.1:8000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Installation & Execution
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install the required dependencies and start the development server:
 
-## Learn More
+```bash
+# Install dependencies
+npm install
 
-To learn more about Next.js, take a look at the following resources:
+# Start the development server
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The application will be accessible at `http://localhost:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Building for Production
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To create an optimized production build:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+npm run start
+```
+
+This will compile the Next.js application, optimize assets, and start a Node.js server suitable for production deployment on platforms like Vercel or AWS.
