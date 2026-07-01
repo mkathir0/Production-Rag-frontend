@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>Production RAG Frontend</h1>
+  <h1>OmniRAG Frontend</h1>
   <p>A modern, high-performance web interface for the RAG platform, inspired by ChatGPT.</p>
 
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" /></a>
@@ -12,7 +12,7 @@
 
 ## Overview
 
-This repository contains the client-side application for the Production RAG system. Built with Next.js and React, it delivers a seamless, highly responsive conversational interface. The frontend is designed to handle real-time streaming, universal file uploads, and persistent local state management without requiring complex backend database synchronizations for chat history.
+This repository contains the client-side application for the OmniRAG system. Built with Next.js and React, it delivers a seamless, highly responsive conversational interface. The frontend is designed to handle real-time streaming, universal file uploads, and persistent local state management without requiring complex backend database synchronizations for chat history.
 
 ---
 
